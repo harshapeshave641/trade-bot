@@ -48,13 +48,19 @@ class TradingTool:
                 fee_cost = fee_info.get("cost", 0.0) or 0.0
                 fee_currency = fee_info.get("currency", "USDT")
                 
+            cost_val = order.get("cost")
+            if cost_val is None or cost_val == 0.0:
+                trade_price = order.get("price") or price or 0.0
+                trade_amount = order.get("amount") or amount
+                cost_val = trade_price * trade_amount
+
             return {
                 "binance_order_id": str(order.get("id")),
                 "symbol": order.get("symbol", symbol),
                 "side": order.get("side", side),
                 "price": float(order.get("price", price or 0.0)),
                 "amount": float(order.get("amount", amount)),
-                "cost": float(order.get("cost", (price or 0.0) * amount)),
+                "cost": float(cost_val),
                 "fee": float(fee_cost),
                 "fee_currency": fee_currency,
                 "is_paper": "testnet" in str(self.exchange.urls.get("api", ""))
