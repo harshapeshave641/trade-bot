@@ -131,6 +131,22 @@ class MainRunner:
         # 3. If triggers fired, compile context and run LLM decision step
         if fired_triggers:
             logger.info(f"Fired triggers detected: {[t.name for t in fired_triggers]}. Assembling context...")
+            
+            # Deactivate fired triggers in DB to prevent infinite trigger loops
+            from history.models import Trigger
+            session = self.repository.get_session()
+            try:
+                for t in fired_triggers:
+                    db_trigger = session.query(Trigger).filter_by(id=t.id).first()
+                    if db_trigger:
+                        db_trigger.is_active = False
+                session.commit()
+            except Exception as db_err:
+                logger.error(f"Failed to deactivate fired triggers in DB: {db_err}")
+                session.rollback()
+            finally:
+                self.repository.remove_session()
+                
             context_doc = self.context_assembler.assemble_context(strategy_name)
             
             # Generate decision text
