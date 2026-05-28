@@ -116,7 +116,7 @@ class TriggerEvaluator:
                 if fired:
                     trigger.last_fired = datetime.datetime.utcnow()
                     fired_triggers.append(trigger)
-                    logger.info(f"🔥 TRIGGER FIRED: '{trigger.name}' condition satisfied!")
+                    logger.info(f"TRIGGER FIRED: '{trigger.name}' condition satisfied!")
             
             if fired_triggers:
                 session.commit()

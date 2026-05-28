@@ -236,7 +236,7 @@ class MainRunner:
                             is_approved=True
                         )
                         
-                        send_alert(f"💡 LLM proposed new trigger: '{proposal.get('name')}' ({proposal.get('condition_type')}). Awaiting human approval.")
+                        send_alert(f"LLM proposed new trigger: '{proposal.get('name')}' ({proposal.get('condition_type')}). Awaiting human approval.")
                         continue
                         
                     action_desc = f"{action.upper()} {proposal.get('amount')} {proposal.get('symbol')} @ {proposal.get('price')}"
@@ -260,7 +260,7 @@ class MainRunner:
                     
                     # Send alert on events
                     if not is_approved:
-                        send_alert(f"⚠️ RiskGuard REJECTED proposal for strategy '{strategy_name}': {rejection_reason}")
+                        send_alert(f"RiskGuard REJECTED proposal for strategy '{strategy_name}': {rejection_reason}")
                     
                     # If approved by guard, execute trade
                     if is_approved:
@@ -288,10 +288,10 @@ class MainRunner:
                                 is_paper=trade_details["is_paper"]
                             )
                             
-                            send_alert(f"✅ Trade EXECUTED successfully: {trade_details['side'].upper()} {trade_details['amount']} {trade_details['symbol']} @ {trade_details['price']}")
+                            send_alert(f"Trade EXECUTED successfully: {trade_details['side'].upper()} {trade_details['amount']} {trade_details['symbol']} @ {trade_details['price']}")
                         except Exception as exec_err:
                             logger.error(f"Error placing approved trade: {exec_err}")
-                            send_alert(f"🚨 FAILED to execute trade for strategy '{strategy_name}': {exec_err}")
+                            send_alert(f"FAILED to execute trade for strategy '{strategy_name}': {exec_err}")
                             
             # Run post-trade reflection to update lessons
             import asyncio
