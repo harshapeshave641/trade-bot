@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Binance AI Trading Bot Operations and Safety Monitoring Dashboard.">
+    <title>Binance AI Bot - Operations Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0b0f19;
+            --bg-secondary: #161c2d;
+            --bg-tertiary: #20293d;
+            --accent-glow: linear-gradient(135deg, #00f2fe 0%, #4facfe 100%);
+            --accent-green: #00e676;
+            --accent-red: #ff1744;
+            --text-main: #f5f6f9;
+            --text-muted: #8a99ad;
+            --border-color: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            font-family: 'Outfit', sans-serif;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 1.5rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: var(--accent-glow);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .last-updated {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .grid-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .dashboard-panel {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(8px);
+            transition: transform 0.2s ease;
+        }
+
+        .dashboard-panel:hover {
+            transform: translateY(-2px);
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            margin-bottom: 1.25rem;
+            font-weight: 600;
+            border-left: 4px solid #4facfe;
+            padding-left: 0.75rem;
+        }
+
+        /* Portfolio overview styles */
+        .portfolio-summary {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .portfolio-value-large {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-top: 0.5rem;
+        }
+
+        .holdings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .holding-card {
+            background-color: var(--bg-tertiary);
+            padding: 1rem;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .holding-name {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+
+        .holding-amount {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .holding-val {
+            font-size: 0.9rem;
+            color: var(--accent-green);
+        }
+
+        /* Decisions panel styles */
+        .decisions-list {
+            max-height: 400px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .decision-card {
+            background-color: var(--bg-tertiary);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+        }
+
+        .decision-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .decision-time {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        /* Lessons & Triggers panel styles */
+        .lesson-card {
+            background-color: var(--bg-tertiary);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .lesson-time {
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .lesson-content {
+            font-size: 0.95rem;
+        }
+
+        .trigger-row {
+            background-color: var(--bg-tertiary);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .trigger-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .trigger-cond {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .badge {
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .status-approved {
+            background-color: rgba(0, 230, 118, 0.15);
+            color: var(--accent-green);
+        }
+
+        .status-rejected {
+            background-color: rgba(255, 23, 68, 0.15);
+            color: var(--accent-red);
+        }
+
+        .side-buy {
+            background-color: rgba(0, 230, 118, 0.15);
+            color: var(--accent-green);
+        }
+
+        .side-sell {
+            background-color: rgba(255, 23, 68, 0.15);
+            color: var(--accent-red);
+        }
+
+        .badge-mode {
+            background-color: rgba(255, 255, 255, 0.08);
+            color: var(--text-main);
+        }
+
+        .decision-reject {
+            margin-top: 0.25rem;
+            color: var(--accent-red);
+            font-size: 0.9rem;
+        }
+
+        .decision-cot {
+            margin-top: 0.75rem;
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border-color);
+            padding-top: 0.5rem;
+        }
+
+        .decision-cot summary {
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+
+        .decision-cot pre {
+            background-color: var(--bg-primary);
+            padding: 0.75rem;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+            white-space: pre-wrap;
+            overflow-x: auto;
+            color: #d1d8e0;
+        }
+
+        /* Table styles */
+        .table-wrapper {
+            overflow-x: auto;
+            margin-top: 1rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        td {
+            font-size: 0.95rem;
+        }
+
+        .no-data {
+            color: var(--text-muted);
+            text-align: center;
+            font-style: italic;
+            padding: 2rem 0;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1 id="dashboard-title">Binance AI Bot Dashboard</h1>
+        <span class="last-updated" id="dashboard-update-time">Last updated: 2026-05-27 12:36:11 UTC</span>
+    </header>
+
+    <div class="grid-container">
+        <!-- Portfolio Snapshots Panel -->
+        <div class="dashboard-panel" id="panel-portfolio">
+            <h2>Portfolio Overview</h2>
+            <div class="portfolio-summary">
+                <div>
+                    <span style="color: var(--text-muted);">Estimated Balance</span>
+                    <div class="portfolio-value-large" id="total-portfolio-val">$10000.00 USDT</div>
+                </div>
+                <div class="holdings-grid">
+                    
+                <div class="holding-card">
+                    <span class="holding-name">USDT</span>
+                    <span class="holding-amount">10000.000000</span>
+                    <span class="holding-val">$10000.00 (100.0%)</span>
+                </div>
+                
+                </div>
+                <div style="margin-top: 1.5rem; height: 200px;">
+                    <canvas id="portfolioChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Decisions History Panel -->
+        <div class="dashboard-panel" id="panel-decisions">
+            <h2>Reasoning & Decisions Logs</h2>
+            <div class="decisions-list">
+                
+            <div class="decision-card" id="decision-card-7">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-27 12:36:12 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> PROPOSE TRIGGER: &#x27;BTC RSI Oversold 25&#x27;</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position and configure an additional RSI target trigger.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-6">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-27 12:36:12 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC/USDT @ 58000.0</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position and configure an additional RSI target trigger.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-5">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-27 12:30:44 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC/USDT @ 58000.0</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position to capture the potential rebound while keeping under risk limits.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-4">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-27 12:30:44 UTC</span>
+                    <span class="badge status-rejected">REJECTED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC/USDT @ 58000.0</div>
+                    <div class="decision-reject"><strong>Reason:</strong> Proposed trade size 290.00 USDT exceeds the strategy maximum limit of 200.00 USDT.</div>
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position to capture the potential rebound while keeping under risk limits.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-1">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-27 12:26:48 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS: BTC is oversold.
+HYPOTHESIS: Price will bounce.
+CONFIDENCE: HIGH
+ACTION PLAN: Buy 0.005 BTC.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            </div>
+        </div>
+    </div>
+
+    <div class="grid-container">
+        <!-- Lessons Panel -->
+        <div class="dashboard-panel" id="panel-lessons">
+            <h2>Lessons & Trade Outcomes (Self-Improvement)</h2>
+            <div class="decisions-list" id="lessons-list-body">
+                
+            <div class="lesson-card" id="lesson-card-4">
+                <span class="lesson-time">2026-05-27 12:36:12 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0100 BTC/USDT executed at 50000.00 USDT. Position cost was 500.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            </div>
+            
+            <div class="lesson-card" id="lesson-card-3">
+                <span class="lesson-time">2026-05-27 12:36:12 UTC</span>
+                <p class="lesson-content">Reflected on SELL trade of 0.0100 BTC/USDT executed at 52000.00 USDT. Position cost was 520.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            </div>
+            
+            <div class="lesson-card" id="lesson-card-2">
+                <span class="lesson-time">2026-05-27 12:36:12 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 290.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            </div>
+            
+            <div class="lesson-card" id="lesson-card-1">
+                <span class="lesson-time">2026-05-27 12:36:12 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 290.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            </div>
+            
+            </div>
+        </div>
+
+        <!-- Active & Proposed Triggers Panel -->
+        <div class="dashboard-panel" id="panel-triggers">
+            <h2>Sensing Triggers (Pending & Active)</h2>
+            <div class="decisions-list" id="triggers-list-body">
+                
+            <div class="trigger-row" id="trigger-row-8">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC Alert: Crash under 50k</strong></span>
+                    <span class="trigger-cond">price_cross_below</span>
+                </div>
+                <span class="badge status-approved">ACTIVE</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-7">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC Alert: Price under 60k</strong></span>
+                    <span class="trigger-cond">price_cross_below</span>
+                </div>
+                <span class="badge status-approved">ACTIVE</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-14">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC EMA Crossover Test</strong></span>
+                    <span class="trigger-cond">ema_crossover</span>
+                </div>
+                <span class="badge status-approved">ACTIVE</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-11">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC Price Drop Alert</strong></span>
+                    <span class="trigger-cond">price_cross_below</span>
+                </div>
+                <span class="badge status-approved">ACTIVE</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-12">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC Price Drop Alert</strong></span>
+                    <span class="trigger-cond">price_cross_below</span>
+                </div>
+                <span class="badge status-approved">ACTIVE</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-13">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            </div>
+        </div>
+    </div>
+
+    <!-- Trades Panel -->
+    <div class="dashboard-panel" id="panel-trades" style="margin-bottom: 0;">
+        <h2>Executed Trade History</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date (UTC)</th>
+                        <th>Symbol</th>
+                        <th>Side</th>
+                        <th>Amount</th>
+                        <th>Price</th>
+                        <th>Total Cost</th>
+                        <th>Exchange Fee</th>
+                        <th>Mode</th>
+                    </tr>
+                </thead>
+                <tbody id="trades-table-body">
+                    
+            <tr id="trade-row-5">
+                <td>2026-05-27 12:36:12</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$290.00</td>
+                <td>0.0500 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-4">
+                <td>2026-05-27 12:30:44</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$290.00</td>
+                <td>0.0500 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-2">
+                <td>2026-05-26 12:26:48</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-sell">SELL</span></td>
+                <td>0.010000</td>
+                <td>$52000.00</td>
+                <td>$520.00</td>
+                <td>0.5200 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-1">
+                <td>2026-05-25 12:26:48</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.010000</td>
+                <td>$50000.00</td>
+                <td>$500.00</td>
+                <td>0.5000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('portfolioChart').getContext('2d');
+        const labels = ['12:26:48', '12:28:16', '12:28:32', '12:30:11', '12:30:23', '12:30:44', '12:30:44', '12:36:11'];
+        const data = [1900.0, 39000.0, 39000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0];
+        
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Portfolio Valuation (USDT)',
+                    data: data,
+                    borderColor: '#4facfe',
+                    backgroundColor: 'rgba(79, 172, 254, 0.1)',
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: { color: '#8a99ad' }
+                    },
+                    y: {
+                        grid: { color: 'rgba(255,255,255,0.05)' },
+                        ticks: { color: '#8a99ad' }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
