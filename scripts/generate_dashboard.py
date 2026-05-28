@@ -60,9 +60,14 @@ def generate_dashboard():
             for sym, holdings_list in positions.items():
                 asset = sym.split("/")[0]
                 if asset in latest_snapshot.balances:
-                    current_usdt_val = latest_snapshot.balances[asset].get("usdt_value", 0.0)
-                    cost_basis = sum(b["qty"] * b["price"] for b in holdings_list)
-                    unrealized_pnl += (current_usdt_val - cost_basis)
+                    balance_info = latest_snapshot.balances[asset]
+                    total_amount = balance_info.get("amount", 0.0)
+                    usdt_val = balance_info.get("usdt_value", 0.0)
+                    if total_amount > 0:
+                        current_price = usdt_val / total_amount
+                        open_qty = sum(b["qty"] for b in holdings_list)
+                        cost_basis = sum(b["qty"] * b["price"] for b in holdings_list)
+                        unrealized_pnl += (open_qty * current_price) - cost_basis
                     
         total_pnl = realized_pnl + unrealized_pnl
         
