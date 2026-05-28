@@ -22,7 +22,12 @@ class PortfolioTool:
         """
         try:
             logger.info("Fetching balance from exchange...")
-            balance = self.exchange.fetch_balance()
+            try:
+                balance = self.exchange.fetch_balance()
+            except ccxt.InvalidNonce:
+                logger.warning("Timestamp out of sync (WSL time drift). Syncing exchange time difference and retrying balance fetch...")
+                self.exchange.load_markets(True)
+                balance = self.exchange.fetch_balance()
             
             # Filter assets with positive balances (free + used > 0)
             holdings = {}
