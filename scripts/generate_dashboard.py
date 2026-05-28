@@ -24,6 +24,52 @@ def generate_dashboard():
         lessons = session.query(Lesson).order_by(Lesson.timestamp.desc()).limit(10).all()
         triggers = session.query(Trigger).order_by(Trigger.is_active.desc(), Trigger.name).all()
         
+        # Calculate Realized and Unrealized PnL from all trades
+        all_trades = session.query(Trade).order_by(Trade.executed_at.asc()).all()
+        realized_pnl = 0.0
+        positions = {}
+        for t in all_trades:
+            sym = t.symbol
+            qty = t.amount
+            px = t.price
+            side = t.side.lower()
+            
+            if side == "buy":
+                if sym not in positions:
+                    positions[sym] = []
+                positions[sym].append({"qty": qty, "price": px})
+            elif side == "sell":
+                sell_qty = qty
+                while sell_qty > 0 and sym in positions and positions[sym]:
+                    oldest_buy = positions[sym][0]
+                    buy_qty = oldest_buy["qty"]
+                    buy_px = oldest_buy["price"]
+                    
+                    if buy_qty <= sell_qty:
+                        realized_pnl += buy_qty * (px - buy_px)
+                        sell_qty -= buy_qty
+                        positions[sym].pop(0)
+                    else:
+                        realized_pnl += sell_qty * (px - buy_px)
+                        oldest_buy["qty"] -= sell_qty
+                        sell_qty = 0
+                        
+        unrealized_pnl = 0.0
+        latest_snapshot = snapshots[0] if snapshots else None
+        if latest_snapshot and latest_snapshot.balances:
+            for sym, holdings_list in positions.items():
+                asset = sym.split("/")[0]
+                if asset in latest_snapshot.balances:
+                    current_usdt_val = latest_snapshot.balances[asset].get("usdt_value", 0.0)
+                    cost_basis = sum(b["qty"] * b["price"] for b in holdings_list)
+                    unrealized_pnl += (current_usdt_val - cost_basis)
+                    
+        total_pnl = realized_pnl + unrealized_pnl
+        
+        realized_pnl_class = "val-positive" if realized_pnl > 0 else ("val-negative" if realized_pnl < 0 else "val-neutral")
+        unrealized_pnl_class = "val-positive" if unrealized_pnl > 0 else ("val-negative" if unrealized_pnl < 0 else "val-neutral")
+        total_pnl_class = "val-positive" if total_pnl > 0 else ("val-negative" if total_pnl < 0 else "val-neutral")
+        
         # Latest portfolio summary
         latest_val = 0.0
         latest_time = "Never"
@@ -168,6 +214,93 @@ def generate_dashboard():
             font-family: 'Outfit', sans-serif;
             padding: 2rem;
             min-height: 100vh;
+        }}
+
+        /* Tabs System styles */
+        .tabs-header {{
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }}
+
+        .tab-btn {{
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }}
+
+        .tab-btn:hover {{
+            color: var(--text-main);
+            background-color: rgba(255,255,255,0.05);
+        }}
+
+        .tab-btn.active {{
+            color: #00f2fe;
+            background: rgba(0, 242, 254, 0.1);
+            border-bottom: 2px solid #00f2fe;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+        }}
+
+        .tab-content {{
+            display: none;
+        }}
+
+        .tab-content.active {{
+            display: block;
+        }}
+
+        /* PnL metrics layout */
+        .pnl-metrics-grid {{
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem;
+            margin-top: 0.5rem;
+        }}
+
+        .pnl-metric-card {{
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }}
+
+        .pnl-metric-label {{
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }}
+
+        .pnl-metric-value {{
+            font-size: 1.5rem;
+            font-weight: 700;
+        }}
+
+        .val-positive {{
+            color: var(--accent-green);
+        }}
+
+        .val-negative {{
+            color: var(--accent-red);
+        }}
+
+        .val-neutral {{
+            color: var(--text-main);
         }}
 
         header {{
@@ -449,15 +582,50 @@ def generate_dashboard():
         <div class="dashboard-panel" id="panel-portfolio">
             <h2>Portfolio Overview</h2>
             <div class="portfolio-summary">
-                <div>
-                    <span style="color: var(--text-muted);">Estimated Balance</span>
-                    <div class="portfolio-value-large" id="total-portfolio-val">${latest_val:.2f} USDT</div>
+                <div class="tabs-header">
+                    <button class="tab-btn active" onclick="switchTab(event, 'balance')">Balance Graph</button>
+                    <button class="tab-btn" onclick="switchTab(event, 'pnl')">Profit & Loss Metrics</button>
                 </div>
-                <div class="holdings-grid">
-                    {holdings_html}
+                
+                <!-- Tab 1: Balance Graph -->
+                <div id="tab-balance" class="tab-content active">
+                    <div>
+                        <span style="color: var(--text-muted);">Estimated Balance</span>
+                        <div class="portfolio-value-large" id="total-portfolio-val">${latest_val:.2f} USDT</div>
+                    </div>
+                    <div class="holdings-grid">
+                        {holdings_html}
+                    </div>
+                    <div style="margin-top: 1.5rem; height: 200px;">
+                        <canvas id="portfolioChart"></canvas>
+                    </div>
                 </div>
-                <div style="margin-top: 1.5rem; height: 200px;">
-                    <canvas id="portfolioChart"></canvas>
+
+                <!-- Tab 2: Profit & Loss Metrics -->
+                <div id="tab-pnl" class="tab-content">
+                    <div class="pnl-metrics-grid">
+                        <div class="pnl-metric-card">
+                            <span class="pnl-metric-label">Realized P&L</span>
+                            <span class="pnl-metric-value {realized_pnl_class}">{realized_pnl:+.2f} USDT</span>
+                        </div>
+                        <div class="pnl-metric-card">
+                            <span class="pnl-metric-label">Unrealized P&L</span>
+                            <span class="pnl-metric-value {unrealized_pnl_class}">{unrealized_pnl:+.2f} USDT</span>
+                        </div>
+                        <div class="pnl-metric-card">
+                            <span class="pnl-metric-label">Total Net Profit</span>
+                            <span class="pnl-metric-value {total_pnl_class}">{total_pnl:+.2f} USDT</span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1.5rem; padding: 1.25rem; background-color: var(--bg-tertiary); border-radius: 12px; border: 1px solid var(--border-color);">
+                        <h3 style="font-size: 0.95rem; margin-bottom: 0.5rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted);">Performance Summary</h3>
+                        <p style="font-size: 0.95rem; color: var(--text-main); line-height: 1.6;">
+                            The bot currently operates in paper trading mode. It has realized a net profit/loss of 
+                            <strong class="{realized_pnl_class}">{realized_pnl:+.2f} USDT</strong> on closed positions, with open positions showing an unrealized float of 
+                            <strong class="{unrealized_pnl_class}">{unrealized_pnl:+.2f} USDT</strong>. Total overall return stands at 
+                            <strong class="{total_pnl_class}">{total_pnl:+.2f} USDT</strong>.
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -550,6 +718,15 @@ def generate_dashboard():
                 }}
             }}
         }});
+
+        function switchTab(event, tabId) {{
+            const panel = event.currentTarget.closest('.portfolio-summary');
+            panel.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            panel.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.currentTarget.classList.add('active');
+            panel.querySelector('#tab-' + tabId).classList.add('active');
+        }}
     </script>
 </body>
 </html>

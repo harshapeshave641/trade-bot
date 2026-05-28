@@ -41,7 +41,10 @@ class PortfolioTool:
             asset_valuations = {}
             
             # Get tickers for all holding assets compared to USDT (except USDT itself)
-            symbols_to_fetch = [f"{asset}/USDT" for asset in holdings if asset != "USDT"]
+            symbols_to_fetch = [
+                f"{asset}/USDT" for asset in holdings 
+                if asset != "USDT" and f"{asset}/USDT" in self.exchange.markets and asset.isascii() and asset.isupper()
+            ]
             
             tickers = {}
             if symbols_to_fetch:
@@ -56,18 +59,21 @@ class PortfolioTool:
                     valuation = total_amount
                 else:
                     symbol = f"{asset}/USDT"
-                    ticker = tickers.get(symbol)
-                    if ticker and 'last' in ticker and ticker['last'] is not None:
-                        price = ticker['last']
+                    if symbol not in self.exchange.markets:
+                        price = 0.0
                     else:
-                        # Try individual fetch as fallback
-                        try:
-                            price_ticker = self.exchange.fetch_ticker(symbol)
-                            price = price_ticker.get('last', 0.0) or 0.0
-                        except Exception:
-                            logger.error(f"Could not fetch price for {symbol}. Valued at 0.")
-                            price = 0.0
-                    
+                        ticker = tickers.get(symbol)
+                        if ticker and 'last' in ticker and ticker['last'] is not None:
+                            price = ticker['last']
+                        else:
+                            # Try individual fetch as fallback
+                            try:
+                                price_ticker = self.exchange.fetch_ticker(symbol)
+                                price = price_ticker.get('last', 0.0) or 0.0
+                            except Exception:
+                                logger.error(f"Could not fetch price for {symbol}. Valued at 0.")
+                                price = 0.0
+                
                     valuation = total_amount * price
                 
                 asset_valuations[asset] = {
