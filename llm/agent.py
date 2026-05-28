@@ -24,7 +24,7 @@ class LLMAgent:
                 import google.generativeai as genai
                 genai.configure(api_key=self.api_key_gemini)
                 model = genai.GenerativeModel(
-                    model_name="gemini-1.5-flash",
+                    model_name="gemini-2.5-flash",
                     system_instruction=SYSTEM_PROMPT
                 )
                 response = model.generate_content(context_doc)
