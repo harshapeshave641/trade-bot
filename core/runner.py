@@ -47,7 +47,10 @@ class MainRunner:
             "apiKey": self.config.BINANCE_API_KEY,
             "secret": self.config.BINANCE_API_SECRET,
             "enableRateLimit": True,
-            "options": {"defaultType": "spot"}
+            "options": {
+                "defaultType": "spot",
+                "adjustForTimeDifference": True
+            }
         }
         
         # Instantiate Binance exchange
