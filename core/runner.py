@@ -13,6 +13,7 @@ from llm.agent import LLMAgent
 from llm.reflector import AsyncReflector
 from monitoring.alerts import send_alert
 from scripts.generate_dashboard import generate_dashboard
+from core.cache import MarketCache
 
 logger = logging.getLogger(__name__)
 
@@ -27,9 +28,11 @@ class MainRunner:
         self.trading_tool = None
         self.trigger_evaluator = None
         self.context_assembler = None
-        self.llm_agent = None
+        self.llm_agent = LLMAgent()
         self.reflector = None
         self.is_running = False
+        self.cache = MarketCache()
+        self.cache_warmed = False
 
     def setup(self):
         """Perform system checks, initialize DB, connect to CCXT."""
@@ -72,14 +75,53 @@ class MainRunner:
         # Initialize action tools and helpers
         self.portfolio_tool = PortfolioTool(self.exchange)
         self.trading_tool = TradingTool(self.exchange)
-        self.trigger_evaluator = TriggerEvaluator(self.exchange, self.repository)
-        self.context_assembler = ContextAssembler(self.repository)
+        self.trigger_evaluator = TriggerEvaluator(self.exchange, self.repository, self.cache)
+        self.context_assembler = ContextAssembler(self.repository, self.exchange)
         self.llm_agent = LLMAgent()
         self.reflector = AsyncReflector(self.repository)
         
         # Set active flag
         self.is_running = True
         logger.info("MainRunner setup complete.")
+
+    def _warm_up_cache(self, strategy_name: str, profile):
+        """Warms up the MarketCache with rules, balances, position structures, and database alignment."""
+        logger.info(f"Warming up cache for strategy profile: '{strategy_name}'...")
+        
+        # 1. Store strategy rules
+        self.cache.strategy_rules = profile.rules or {}
+        
+        # 2. Fetch current balances
+        try:
+            state_dict, _ = self.portfolio_tool.fetch_portfolio_state()
+            self.cache.balances = state_dict.get("balances", {})
+        except Exception as e:
+            logger.error(f"Failed to fetch portfolio balances for cache warmup: {e}")
+            
+        # 3. Synchronize trade history and reconcile positions
+        from history.extractor import HistoryExtractor, MockHistoryExtractor
+        if self.config.BINANCE_API_KEY and self.config.BINANCE_API_SECRET and hasattr(self.exchange, "fetch_my_trades"):
+            extractor = HistoryExtractor(self.exchange, self.repository)
+        else:
+            extractor = MockHistoryExtractor(self.exchange, self.repository)
+            
+        allowed_symbols = self.cache.strategy_rules.get("allowed_symbols", ["BTC/USDT", "ETH/USDT"])
+        for symbol in allowed_symbols:
+            try:
+                extractor.sync_trades(profile.id, symbol, since_days=30)
+            except Exception as e:
+                logger.error(f"Failed to sync trade history for {symbol} on startup: {e}")
+                
+        # 4. Reconstruct position metrics (FIFO entry price & quantity)
+        try:
+            reconstructed_positions = extractor.reconstruct_positions(profile.id)
+            self.cache.positions = reconstructed_positions
+            logger.info(f"Reconstructed open positions from trade history: {reconstructed_positions}")
+        except Exception as e:
+            logger.error(f"Failed to reconstruct positions from trade history: {e}")
+            
+        self.cache_warmed = True
+        logger.info("MarketCache warmup complete.")
 
     def run_once(self, strategy_name: str, max_retries: int = 3, retry_delay: float = 2.0):
         """
@@ -95,6 +137,10 @@ class MainRunner:
         profile = self.repository.get_strategy_profile(strategy_name)
         if not profile:
             raise ValueError(f"Strategy profile '{strategy_name}' not found in database.")
+            
+        # Startup cache warmup
+        if not self.cache_warmed:
+            self._warm_up_cache(strategy_name, profile)
         
         # 1. Fetch current portfolio state and log prose summary (with retries)
         state_dict, narrative = None, ""
@@ -147,7 +193,7 @@ class MainRunner:
             finally:
                 self.repository.remove_session()
                 
-            context_doc = self.context_assembler.assemble_context(strategy_name)
+            context_doc = self.context_assembler.assemble_context(strategy_name, fired_triggers)
             
             # Generate decision text
             raw_decision = self.llm_agent.generate_decision(context_doc)
@@ -250,7 +296,8 @@ class MainRunner:
             # Run post-trade reflection to update lessons
             import asyncio
             try:
-                asyncio.run(self.reflector.reflect())
+                if self.reflector:
+                    asyncio.run(self.reflector.reflect())
             except Exception as ref_err:
                 logger.error(f"Failed to execute async reflection: {ref_err}")
 

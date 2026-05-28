@@ -100,6 +100,57 @@ class HistoryExtractor:
         except Exception as e:
             logger.error(f"Failed to sync trades from exchange: {e}", exc_info=True)
             raise
+
+    def reconstruct_positions(self, strategy_id: int) -> Dict[str, Dict[str, float]]:
+        """
+        Reconstructs the active positions and their cost-basis using FIFO matching
+        on historical trades retrieved from the database.
+        
+        Returns:
+            Dict[str, Dict[str, float]]: e.g., {"BTC/USDT": {"amount": 0.005, "entry_price": 58000.0}}
+        """
+        session = self.repository.get_session()
+        try:
+            trades = (
+                session.query(Trade)
+                .filter_by(strategy_id=strategy_id)
+                .order_by(Trade.executed_at.asc())
+                .all()
+            )
+            
+            # Group trades by symbol
+            symbol_trades = {}
+            for t in trades:
+                symbol_trades.setdefault(t.symbol, []).append(t)
+                
+            reconstructed = {}
+            for symbol, t_list in symbol_trades.items():
+                buys = []  # List of {"price": float, "amount": float}
+                for t in t_list:
+                    side = t.side.lower()
+                    if side == "buy":
+                        buys.append({"price": t.price, "amount": t.amount})
+                    elif side == "sell":
+                        sell_qty = t.amount
+                        while sell_qty > 0 and buys:
+                            if buys[0]["amount"] <= sell_qty:
+                                sell_qty -= buys[0]["amount"]
+                                buys.pop(0)
+                            else:
+                                buys[0]["amount"] -= sell_qty
+                                sell_qty = 0
+                                
+                total_qty = sum(b["amount"] for b in buys)
+                if total_qty > 0:
+                    total_cost = sum(b["price"] * b["amount"] for b in buys)
+                    avg_price = total_cost / total_qty
+                    reconstructed[symbol] = {
+                        "amount": total_qty,
+                        "entry_price": avg_price
+                    }
+            return reconstructed
+        finally:
+            self.repository.remove_session()
 class MockHistoryExtractor(HistoryExtractor):
     """Fallback extractor that injects mock trades when credentials are not configured or testnet is empty."""
     

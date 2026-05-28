@@ -17,9 +17,10 @@ logger = logging.getLogger(__name__)
 class TriggerEvaluator:
     """Sensing layer evaluator: polls Binance and triggers rule-based conditions."""
     
-    def __init__(self, exchange: ccxt.binance, repository: Repository):
+    def __init__(self, exchange: ccxt.binance, repository: Repository, cache=None):
         self.exchange = exchange
         self.repository = repository
+        self.cache = cache
 
     def evaluate_all(self, strategy_id: int) -> List[Trigger]:
         """
@@ -37,7 +38,7 @@ class TriggerEvaluator:
                 
             fired_triggers = []
             
-            # Cache tickers and OHLCV to minimize API rate limit usage
+            # Cache tickers and OHLCV to minimize API rate limit usage within loop
             ticker_cache: Dict[str, Dict[str, Any]] = {}
             ohlcv_cache: Dict[str, List[List[float]]] = {}
             
@@ -54,11 +55,17 @@ class TriggerEvaluator:
                 try:
                     if trigger.condition_type in ("price_cross_below", "price_cross_above"):
                         # Fetch ticker price
-                        if symbol not in ticker_cache:
-                            logger.info(f"Fetching current price for {symbol}...")
-                            ticker_cache[symbol] = self.exchange.fetch_ticker(symbol)
+                        ticker = None
+                        if self.cache:
+                            ticker = self.cache.get_ticker(symbol)
+                        if ticker is None:
+                            if symbol not in ticker_cache:
+                                logger.info(f"Fetching current price for {symbol}...")
+                                ticker_cache[symbol] = self.exchange.fetch_ticker(symbol)
+                            ticker = ticker_cache[symbol]
+                            if self.cache:
+                                self.cache.set_ticker(symbol, ticker)
                             
-                        ticker = ticker_cache[symbol]
                         current_price = ticker.get("last")
                         threshold = float(params.get("threshold", 0.0))
                         
@@ -75,11 +82,17 @@ class TriggerEvaluator:
                         cache_key = f"{symbol}_{timeframe}"
                         
                         # Fetch OHLCV candles
-                        if cache_key not in ohlcv_cache:
-                            logger.info(f"Fetching OHLCV candles for {symbol} ({timeframe})...")
-                            ohlcv_cache[cache_key] = self.exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=50)
+                        candles = None
+                        if self.cache:
+                            candles = self.cache.get_ohlcv(symbol, timeframe)
+                        if candles is None:
+                            if cache_key not in ohlcv_cache:
+                                logger.info(f"Fetching OHLCV candles for {symbol} ({timeframe})...")
+                                ohlcv_cache[cache_key] = self.exchange.fetch_ohlcv(symbol, timeframe=timeframe, limit=50)
+                            candles = ohlcv_cache[cache_key]
+                            if self.cache:
+                                self.cache.set_ohlcv(symbol, timeframe, candles)
                             
-                        candles = ohlcv_cache[cache_key]
                         # Extract close prices
                         close_prices = [candle[4] for candle in candles if len(candle) >= 5]
                         

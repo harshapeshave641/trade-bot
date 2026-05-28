@@ -34,6 +34,93 @@
             min-height: 100vh;
         }
 
+        /* Tabs System styles */
+        .tabs-header {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.5rem;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        .tab-btn.active {
+            color: #00f2fe;
+            background: rgba(0, 242, 254, 0.1);
+            border-bottom: 2px solid #00f2fe;
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* PnL metrics layout */
+        .pnl-metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem;
+            margin-top: 0.5rem;
+        }
+
+        .pnl-metric-card {
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .pnl-metric-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .pnl-metric-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .val-positive {
+            color: var(--accent-green);
+        }
+
+        .val-negative {
+            color: var(--accent-red);
+        }
+
+        .val-neutral {
+            color: var(--text-main);
+        }
+
         header {
             display: flex;
             justify-content: space-between;
@@ -305,7 +392,7 @@
 <body>
     <header>
         <h1 id="dashboard-title">Binance AI Bot Dashboard</h1>
-        <span class="last-updated" id="dashboard-update-time">Last updated: 2026-05-27 12:36:11 UTC</span>
+        <span class="last-updated" id="dashboard-update-time">Last updated: 2026-05-28 06:18:02 UTC</span>
     </header>
 
     <div class="grid-container">
@@ -313,21 +400,62 @@
         <div class="dashboard-panel" id="panel-portfolio">
             <h2>Portfolio Overview</h2>
             <div class="portfolio-summary">
-                <div>
-                    <span style="color: var(--text-muted);">Estimated Balance</span>
-                    <div class="portfolio-value-large" id="total-portfolio-val">$10000.00 USDT</div>
+                <div class="tabs-header">
+                    <button class="tab-btn active" onclick="switchTab(event, 'balance')">Balance Graph</button>
+                    <button class="tab-btn" onclick="switchTab(event, 'pnl')">Profit & Loss Metrics</button>
                 </div>
-                <div class="holdings-grid">
-                    
+                
+                <!-- Tab 1: Balance Graph -->
+                <div id="tab-balance" class="tab-content active">
+                    <div>
+                        <span style="color: var(--text-muted);">Estimated Balance</span>
+                        <div class="portfolio-value-large" id="total-portfolio-val">$39000.00 USDT</div>
+                    </div>
+                    <div class="holdings-grid">
+                        
                 <div class="holding-card">
                     <span class="holding-name">USDT</span>
                     <span class="holding-amount">10000.000000</span>
-                    <span class="holding-val">$10000.00 (100.0%)</span>
+                    <span class="holding-val">$10000.00 (25.6%)</span>
                 </div>
                 
+                <div class="holding-card">
+                    <span class="holding-name">BTC</span>
+                    <span class="holding-amount">0.500000</span>
+                    <span class="holding-val">$29000.00 (74.4%)</span>
                 </div>
-                <div style="margin-top: 1.5rem; height: 200px;">
-                    <canvas id="portfolioChart"></canvas>
+                
+                    </div>
+                    <div style="margin-top: 1.5rem; height: 200px;">
+                        <canvas id="portfolioChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Tab 2: Profit & Loss Metrics -->
+                <div id="tab-pnl" class="tab-content">
+                    <div class="pnl-metrics-grid">
+                        <div class="pnl-metric-card">
+                            <span class="pnl-metric-label">Realized P&L</span>
+                            <span class="pnl-metric-value val-positive">+40.00 USDT</span>
+                        </div>
+                        <div class="pnl-metric-card">
+                            <span class="pnl-metric-label">Unrealized P&L</span>
+                            <span class="pnl-metric-value val-positive">+0.00 USDT</span>
+                        </div>
+                        <div class="pnl-metric-card">
+                            <span class="pnl-metric-label">Total Net Profit</span>
+                            <span class="pnl-metric-value val-positive">+40.00 USDT</span>
+                        </div>
+                    </div>
+                    <div style="margin-top: 1.5rem; padding: 1.25rem; background-color: var(--bg-tertiary); border-radius: 12px; border: 1px solid var(--border-color);">
+                        <h3 style="font-size: 0.95rem; margin-bottom: 0.5rem; font-weight: 600; text-transform: uppercase; color: var(--text-muted);">Performance Summary</h3>
+                        <p style="font-size: 0.95rem; color: var(--text-main); line-height: 1.6;">
+                            The bot currently operates in paper trading mode. It has realized a net profit/loss of 
+                            <strong class="val-positive">+40.00 USDT</strong> on closed positions, with open positions showing an unrealized float of 
+                            <strong class="val-positive">+0.00 USDT</strong>. Total overall return stands at 
+                            <strong class="val-positive">+40.00 USDT</strong>.
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -337,9 +465,70 @@
             <h2>Reasoning & Decisions Logs</h2>
             <div class="decisions-list">
                 
-            <div class="decision-card" id="decision-card-7">
+            <div class="decision-card" id="decision-card-53">
                 <div class="decision-header">
-                    <span class="decision-time">2026-05-27 12:36:12 UTC</span>
+                    <span class="decision-time">2026-05-28 06:18:04 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> HOLD / NO ACTION</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+Markets appear stable. No triggers have fired.
+
+HYPOTHESIS:
+Sideway consolidation expected.
+
+CONFIDENCE:
+HIGH
+
+ACTION PLAN:
+No action needed. Maintain current exposure and preserve capital.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-52">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-28 06:17:37 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS: BTC is oversold.
+HYPOTHESIS: Price will bounce.
+CONFIDENCE: HIGH
+ACTION PLAN: Buy 0.005 BTC.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-51">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-28 06:17:26 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS: BTC is oversold.
+HYPOTHESIS: Price will bounce.
+CONFIDENCE: HIGH
+ACTION PLAN: Buy 0.005 BTC.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-50">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-28 05:46:36 UTC</span>
                     <span class="badge status-approved">APPROVED</span>
                 </div>
                 <div class="decision-body">
@@ -363,9 +552,9 @@ Propose a small buying position and configure an additional RSI target trigger.<
                 </div>
             </div>
             
-            <div class="decision-card" id="decision-card-6">
+            <div class="decision-card" id="decision-card-49">
                 <div class="decision-header">
-                    <span class="decision-time">2026-05-27 12:36:12 UTC</span>
+                    <span class="decision-time">2026-05-28 05:46:36 UTC</span>
                     <span class="badge status-approved">APPROVED</span>
                 </div>
                 <div class="decision-body">
@@ -389,9 +578,35 @@ Propose a small buying position and configure an additional RSI target trigger.<
                 </div>
             </div>
             
-            <div class="decision-card" id="decision-card-5">
+            <div class="decision-card" id="decision-card-48">
                 <div class="decision-header">
-                    <span class="decision-time">2026-05-27 12:30:44 UTC</span>
+                    <span class="decision-time">2026-05-28 05:46:18 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> PROPOSE TRIGGER: &#x27;BTC RSI Oversold 25&#x27;</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position and configure an additional RSI target trigger.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-47">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-28 05:46:18 UTC</span>
                     <span class="badge status-approved">APPROVED</span>
                 </div>
                 <div class="decision-body">
@@ -410,19 +625,19 @@ CONFIDENCE:
 MEDIUM
 
 ACTION PLAN:
-Propose a small buying position to capture the potential rebound while keeping under risk limits.</pre>
+Propose a small buying position and configure an additional RSI target trigger.</pre>
                     </details>
                 </div>
             </div>
             
-            <div class="decision-card" id="decision-card-4">
+            <div class="decision-card" id="decision-card-46">
                 <div class="decision-header">
-                    <span class="decision-time">2026-05-27 12:30:44 UTC</span>
-                    <span class="badge status-rejected">REJECTED</span>
+                    <span class="decision-time">2026-05-28 05:46:00 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
                 </div>
                 <div class="decision-body">
-                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC/USDT @ 58000.0</div>
-                    <div class="decision-reject"><strong>Reason:</strong> Proposed trade size 290.00 USDT exceeds the strategy maximum limit of 200.00 USDT.</div>
+                    <div class="decision-prop"><strong>Proposed Action:</strong> PROPOSE TRIGGER: &#x27;BTC RSI Oversold 25&#x27;</div>
+                    
                     <details class="decision-cot">
                         <summary>View Agent Chain-of-Thought</summary>
                         <pre>ANALYSIS:
@@ -436,25 +651,189 @@ CONFIDENCE:
 MEDIUM
 
 ACTION PLAN:
-Propose a small buying position to capture the potential rebound while keeping under risk limits.</pre>
+Propose a small buying position and configure an additional RSI target trigger.</pre>
                     </details>
                 </div>
             </div>
             
-            <div class="decision-card" id="decision-card-1">
+            <div class="decision-card" id="decision-card-45">
                 <div class="decision-header">
-                    <span class="decision-time">2026-05-27 12:26:48 UTC</span>
+                    <span class="decision-time">2026-05-28 05:45:41 UTC</span>
                     <span class="badge status-approved">APPROVED</span>
                 </div>
                 <div class="decision-body">
-                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC</div>
+                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC/USDT @ 58000.0</div>
                     
                     <details class="decision-cot">
                         <summary>View Agent Chain-of-Thought</summary>
-                        <pre>ANALYSIS: BTC is oversold.
-HYPOTHESIS: Price will bounce.
-CONFIDENCE: HIGH
-ACTION PLAN: Buy 0.005 BTC.</pre>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position and configure an additional RSI target trigger.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-43">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-28 05:45:20 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC/USDT @ 58000.0</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position and configure an additional RSI target trigger.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-44">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-28 05:45:01 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> PROPOSE TRIGGER: &#x27;BTC RSI Oversold 25&#x27;</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position and configure an additional RSI target trigger.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-42">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-28 05:44:43 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> PROPOSE TRIGGER: &#x27;BTC RSI Oversold 25&#x27;</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position and configure an additional RSI target trigger.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-41">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-28 05:44:43 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC/USDT @ 58000.0</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position and configure an additional RSI target trigger.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-40">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-28 05:44:25 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> PROPOSE TRIGGER: &#x27;BTC RSI Oversold 25&#x27;</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position and configure an additional RSI target trigger.</pre>
+                    </details>
+                </div>
+            </div>
+            
+            <div class="decision-card" id="decision-card-39">
+                <div class="decision-header">
+                    <span class="decision-time">2026-05-28 05:44:25 UTC</span>
+                    <span class="badge status-approved">APPROVED</span>
+                </div>
+                <div class="decision-body">
+                    <div class="decision-prop"><strong>Proposed Action:</strong> BUY 0.005 BTC/USDT @ 58000.0</div>
+                    
+                    <details class="decision-cot">
+                        <summary>View Agent Chain-of-Thought</summary>
+                        <pre>ANALYSIS:
+The sensing triggers indicate a drop in the BTC/USDT price or oversold RSI levels.
+This indicates short-term downward exhaustion.
+
+HYPOTHESIS:
+BTC price is likely to find support at the current levels and rebound.
+
+CONFIDENCE:
+MEDIUM
+
+ACTION PLAN:
+Propose a small buying position and configure an additional RSI target trigger.</pre>
                     </details>
                 </div>
             </div>
@@ -469,24 +848,54 @@ ACTION PLAN: Buy 0.005 BTC.</pre>
             <h2>Lessons & Trade Outcomes (Self-Improvement)</h2>
             <div class="decisions-list" id="lessons-list-body">
                 
-            <div class="lesson-card" id="lesson-card-4">
-                <span class="lesson-time">2026-05-27 12:36:12 UTC</span>
-                <p class="lesson-content">Reflected on BUY trade of 0.0100 BTC/USDT executed at 50000.00 USDT. Position cost was 500.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            <div class="lesson-card" id="lesson-card-22">
+                <span class="lesson-time">2026-05-28 05:46:36 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 0.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
             </div>
             
-            <div class="lesson-card" id="lesson-card-3">
-                <span class="lesson-time">2026-05-27 12:36:12 UTC</span>
-                <p class="lesson-content">Reflected on SELL trade of 0.0100 BTC/USDT executed at 52000.00 USDT. Position cost was 520.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            <div class="lesson-card" id="lesson-card-21">
+                <span class="lesson-time">2026-05-28 05:46:18 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 0.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
             </div>
             
-            <div class="lesson-card" id="lesson-card-2">
-                <span class="lesson-time">2026-05-27 12:36:12 UTC</span>
-                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 290.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            <div class="lesson-card" id="lesson-card-20">
+                <span class="lesson-time">2026-05-28 05:46:00 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 0.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
             </div>
             
-            <div class="lesson-card" id="lesson-card-1">
-                <span class="lesson-time">2026-05-27 12:36:12 UTC</span>
-                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 290.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            <div class="lesson-card" id="lesson-card-19">
+                <span class="lesson-time">2026-05-28 05:44:43 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 0.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            </div>
+            
+            <div class="lesson-card" id="lesson-card-18">
+                <span class="lesson-time">2026-05-28 05:44:25 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 0.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            </div>
+            
+            <div class="lesson-card" id="lesson-card-17">
+                <span class="lesson-time">2026-05-28 05:44:08 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 0.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            </div>
+            
+            <div class="lesson-card" id="lesson-card-16">
+                <span class="lesson-time">2026-05-28 05:43:28 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 0.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            </div>
+            
+            <div class="lesson-card" id="lesson-card-15">
+                <span class="lesson-time">2026-05-28 05:43:11 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 0.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            </div>
+            
+            <div class="lesson-card" id="lesson-card-14">
+                <span class="lesson-time">2026-05-28 05:42:53 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 0.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
+            </div>
+            
+            <div class="lesson-card" id="lesson-card-13">
+                <span class="lesson-time">2026-05-28 05:42:36 UTC</span>
+                <p class="lesson-content">Reflected on BUY trade of 0.0050 BTC/USDT executed at 58000.00 USDT. Position cost was 0.00 USDT. RiskGuard correctly validated sizing. Next step: monitor price target triggers.</p>
             </div>
             
             </div>
@@ -497,7 +906,7 @@ ACTION PLAN: Buy 0.005 BTC.</pre>
             <h2>Sensing Triggers (Pending & Active)</h2>
             <div class="decisions-list" id="triggers-list-body">
                 
-            <div class="trigger-row" id="trigger-row-8">
+            <div class="trigger-row" id="trigger-row-34">
                 <div class="trigger-meta">
                     <span class="trigger-name"><strong>BTC Alert: Crash under 50k</strong></span>
                     <span class="trigger-cond">price_cross_below</span>
@@ -505,15 +914,7 @@ ACTION PLAN: Buy 0.005 BTC.</pre>
                 <span class="badge status-approved">ACTIVE</span>
             </div>
             
-            <div class="trigger-row" id="trigger-row-7">
-                <div class="trigger-meta">
-                    <span class="trigger-name"><strong>BTC Alert: Price under 60k</strong></span>
-                    <span class="trigger-cond">price_cross_below</span>
-                </div>
-                <span class="badge status-approved">ACTIVE</span>
-            </div>
-            
-            <div class="trigger-row" id="trigger-row-14">
+            <div class="trigger-row" id="trigger-row-28">
                 <div class="trigger-meta">
                     <span class="trigger-name"><strong>BTC EMA Crossover Test</strong></span>
                     <span class="trigger-cond">ema_crossover</span>
@@ -521,23 +922,223 @@ ACTION PLAN: Buy 0.005 BTC.</pre>
                 <span class="badge status-approved">ACTIVE</span>
             </div>
             
-            <div class="trigger-row" id="trigger-row-11">
+            <div class="trigger-row" id="trigger-row-1">
                 <div class="trigger-meta">
-                    <span class="trigger-name"><strong>BTC Price Drop Alert</strong></span>
+                    <span class="trigger-name"><strong>BTC Price Drop 60k</strong></span>
                     <span class="trigger-cond">price_cross_below</span>
                 </div>
                 <span class="badge status-approved">ACTIVE</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-2">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>ETH Price Drop 3k</strong></span>
+                    <span class="trigger-cond">price_cross_below</span>
+                </div>
+                <span class="badge status-approved">ACTIVE</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-33">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC Alert: Price under 60k</strong></span>
+                    <span class="trigger-cond">price_cross_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-23">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-6">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-7">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-24">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-8">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-25">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-9">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-10">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-26">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-11">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-27">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
             </div>
             
             <div class="trigger-row" id="trigger-row-12">
                 <div class="trigger-meta">
-                    <span class="trigger-name"><strong>BTC Price Drop Alert</strong></span>
-                    <span class="trigger-cond">price_cross_below</span>
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
                 </div>
-                <span class="badge status-approved">ACTIVE</span>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
             </div>
             
             <div class="trigger-row" id="trigger-row-13">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-14">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-15">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-16">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-17">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-18">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-19">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-21">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-20">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-3">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-4">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-22">
+                <div class="trigger-meta">
+                    <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
+                    <span class="trigger-cond">rsi_below</span>
+                </div>
+                <span class="badge status-rejected">PENDING APPROVAL</span>
+            </div>
+            
+            <div class="trigger-row" id="trigger-row-5">
                 <div class="trigger-meta">
                     <span class="trigger-name"><strong>BTC RSI Oversold 25</strong></span>
                     <span class="trigger-cond">rsi_below</span>
@@ -568,47 +1169,168 @@ ACTION PLAN: Buy 0.005 BTC.</pre>
                 </thead>
                 <tbody id="trades-table-body">
                     
-            <tr id="trade-row-5">
-                <td>2026-05-27 12:36:12</td>
+            <tr id="trade-row-22">
+                <td>2026-05-28 05:46:36</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$0.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-21">
+                <td>2026-05-28 05:46:18</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$0.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-20">
+                <td>2026-05-28 05:46:00</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$0.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-19">
+                <td>2026-05-28 05:44:43</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$0.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-18">
+                <td>2026-05-28 05:44:25</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$0.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-17">
+                <td>2026-05-28 05:44:08</td>
                 <td>BTC/USDT</td>
                 <td><span class="badge side-buy">BUY</span></td>
                 <td>0.005000</td>
                 <td>$58000.00</td>
                 <td>$290.00</td>
-                <td>0.0500 USDT</td>
+                <td>0.0000 USDT</td>
                 <td><span class="badge badge-mode">Paper</span></td>
             </tr>
             
-            <tr id="trade-row-4">
-                <td>2026-05-27 12:30:44</td>
+            <tr id="trade-row-16">
+                <td>2026-05-28 05:43:28</td>
                 <td>BTC/USDT</td>
                 <td><span class="badge side-buy">BUY</span></td>
                 <td>0.005000</td>
                 <td>$58000.00</td>
                 <td>$290.00</td>
-                <td>0.0500 USDT</td>
+                <td>0.0000 USDT</td>
                 <td><span class="badge badge-mode">Paper</span></td>
             </tr>
             
-            <tr id="trade-row-2">
-                <td>2026-05-26 12:26:48</td>
-                <td>BTC/USDT</td>
-                <td><span class="badge side-sell">SELL</span></td>
-                <td>0.010000</td>
-                <td>$52000.00</td>
-                <td>$520.00</td>
-                <td>0.5200 USDT</td>
-                <td><span class="badge badge-mode">Paper</span></td>
-            </tr>
-            
-            <tr id="trade-row-1">
-                <td>2026-05-25 12:26:48</td>
+            <tr id="trade-row-15">
+                <td>2026-05-28 05:43:11</td>
                 <td>BTC/USDT</td>
                 <td><span class="badge side-buy">BUY</span></td>
-                <td>0.010000</td>
-                <td>$50000.00</td>
-                <td>$500.00</td>
-                <td>0.5000 USDT</td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$290.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-14">
+                <td>2026-05-28 05:42:53</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$290.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-13">
+                <td>2026-05-28 05:42:36</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$290.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-12">
+                <td>2026-05-28 05:42:18</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$290.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-11">
+                <td>2026-05-28 05:42:01</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$290.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-10">
+                <td>2026-05-28 05:41:43</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$290.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-9">
+                <td>2026-05-28 05:41:26</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$290.00</td>
+                <td>0.0000 USDT</td>
+                <td><span class="badge badge-mode">Paper</span></td>
+            </tr>
+            
+            <tr id="trade-row-7">
+                <td>2026-05-28 05:41:10</td>
+                <td>BTC/USDT</td>
+                <td><span class="badge side-buy">BUY</span></td>
+                <td>0.005000</td>
+                <td>$58000.00</td>
+                <td>$290.00</td>
+                <td>0.0000 USDT</td>
                 <td><span class="badge badge-mode">Paper</span></td>
             </tr>
             
@@ -619,8 +1341,8 @@ ACTION PLAN: Buy 0.005 BTC.</pre>
 
     <script>
         const ctx = document.getElementById('portfolioChart').getContext('2d');
-        const labels = ['12:26:48', '12:28:16', '12:28:32', '12:30:11', '12:30:23', '12:30:44', '12:30:44', '12:36:11'];
-        const data = [1900.0, 39000.0, 39000.0, 10000.0, 10000.0, 10000.0, 10000.0, 10000.0];
+        const labels = ['05:41:25', '05:41:42', '05:41:59', '05:42:17', '05:42:35', '05:42:52', '05:43:10', '05:43:27', '05:43:45', '05:44:06', '05:44:24', '05:44:42', '05:45:00', '05:45:40', '05:46:17', '05:46:34', '06:17:26', '06:17:37', '06:17:45', '06:18:02'];
+        const data = [349091.2454476206, 349093.09403262055, 349083.1029446206, 349066.92331462057, 349077.2012356206, 349079.41047562065, 349083.96543762065, 349068.72428562056, 349065.7902666206, 349062.3428960805, 349068.14505208045, 349076.75902208046, 349087.2368360805, 349116.03695808054, 349112.9269350805, 349082.2342770805, 1900.0, 1900.0, 39000.0, 39000.0];
         
         new Chart(ctx, {
             type: 'line',
@@ -654,6 +1376,15 @@ ACTION PLAN: Buy 0.005 BTC.</pre>
                 }
             }
         });
+
+        function switchTab(event, tabId) {
+            const panel = event.currentTarget.closest('.portfolio-summary');
+            panel.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            panel.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.currentTarget.classList.add('active');
+            panel.querySelector('#tab-' + tabId).classList.add('active');
+        }
     </script>
 </body>
 </html>
